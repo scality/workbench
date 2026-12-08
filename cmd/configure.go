@@ -78,6 +78,7 @@ func configureEnv(cfg EnvironmentConfig, envDir string) error {
 		generateScubaConfig,
 		generateS3MetadataConfig,
 		generateScubaMetadataConfig,
+		generateRecordsMetadataConfig,
 		generateKafkaConfig,
 		generateUtapiConfig,
 		generateMigrationToolsConfig,
@@ -186,6 +187,11 @@ func generateS3MetadataConfig(cfg EnvironmentConfig, path string) error {
 func generateScubaMetadataConfig(cfg EnvironmentConfig, path string) error {
 	cfgPath := filepath.Join(path, "metadata-scuba")
 	return generateMetadataConfig(cfg.ScubaMetadata, cfgPath)
+}
+
+func generateRecordsMetadataConfig(cfg EnvironmentConfig, path string) error {
+	cfgPath := filepath.Join(path, "metadata-records")
+	return generateMetadataConfig(cfg.RecordsMetadata, cfgPath)
 }
 
 func generateKafkaConfig(cfg EnvironmentConfig, path string) error {

@@ -38,6 +38,21 @@ services:
     profiles:
       - feature-scuba
 
+  metadata-records:
+    image: ${METADATA_RECORDS_IMAGE}
+    container_name: workbench-metadata-records
+    network_mode: host
+    healthcheck:
+      test: ["CMD-SHELL", "curl -o /dev/null http://127.0.0.1:29000/_/healthcheck"]
+      interval: 10s
+      retries: 10
+      start_period: 30s
+      timeout: 10s
+    volumes:
+      - ./config/metadata-records/config.json:/mnt/standalone_workdir/config.json:ro
+    profiles:
+      - feature-tenant-destinations
+
   s3-data:
     image: ${CLOUDSERVER_IMAGE}
     container_name: workbench-s3-data
