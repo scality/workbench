@@ -158,8 +158,11 @@ services:
     container_name: workbench-setup-vault
     network_mode: host
     user: "${HOST_UID}:${HOST_GID}"
+    # The image keeps the script of its build, and up does not build it
+    # again. The mount runs the script that configure rendered last.
     volumes:
       - ./config/vault/management-creds.json:/conf/management-creds.json:ro
+      - ./config/vault/create-management-account.sh:/opt/create-management-account.sh:ro
       - ./config/backbeat:/conf/backbeat:rw
     depends_on:
       vault:

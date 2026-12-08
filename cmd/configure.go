@@ -161,7 +161,13 @@ func generateVaultConfig(cfg EnvironmentConfig, path string) error {
 		"management-creds.json",
 	}
 
-	return renderTemplates(cfg, "templates/vault", filepath.Join(path, "vault"), templates)
+	if err := renderTemplates(cfg, "templates/vault", filepath.Join(path, "vault"), templates); err != nil {
+		return err
+	}
+
+	// setup-vault mounts this script over the copy of its image and runs it
+	// as its command. Chmod also sets the mode of a file from an earlier run.
+	return os.Chmod(filepath.Join(path, "vault", "create-management-account.sh"), 0o755)
 }
 
 func generateScubaConfig(cfg EnvironmentConfig, path string) error {

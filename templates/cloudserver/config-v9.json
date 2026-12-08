@@ -150,6 +150,14 @@
     {{ else }}
     "bucketNotificationDestinations": [],
     {{ end }}
+    {{- if and .Features.BucketNotifications.Enabled .Features.BucketNotifications.TenantDestinations }}
+    "notificationDestinationApi": {
+        "enabled": true,
+        "bucketd": {
+            "bootstrap": ["localhost:{{ .RecordsMetadata.BasePorts.Bucketd }}"]
+        }
+    },
+    {{- end }}
     {{ if or .Features.Utapi.Enabled .Features.RateLimiting.Enabled }}
     "localCache": {
         "host": "localhost",

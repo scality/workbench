@@ -99,6 +99,51 @@ resp=$(./node_modules/vaultclient/bin/vaultclient \
 }
 
 echo "[setup] Test data account ready (accessKey=$TEST_ACCOUNT_ACCESS_KEY)"
+{{- if and .Features.BucketNotifications.Enabled .Features.BucketNotifications.TenantDestinations }}
+
+# === Create second test account ===
+# Tenant destinations belong to one account. A second account lets a
+# developer check that an account cannot read the destinations of another.
+TEST_ACCOUNT2_ACCESS_KEY="WBTK2ACCESSP4X7NQZ81"
+TEST_ACCOUNT2_SECRET_KEY="cXFcmUt3UWx3TWM33Ro3w8329+e/qt2ccrqu/3nT"
+TEST_ACCOUNT2_ID="123456789013"
+
+echo "[setup] Creating second test account..."
+resp=$(./node_modules/vaultclient/bin/vaultclient \
+        create-account \
+        --name testaccount2 \
+        --email testaccount2@test.com \
+        --accountid "$TEST_ACCOUNT2_ID" \
+        --host 127.0.0.1 \
+        --port 8600 2>&1) || {
+  if echo "$resp" | grep -q "EntityAlreadyExists"; then
+    echo "[setup] Second test account already exists, skipping creation"
+  else
+    echo "[setup] Error creating second test account:"
+    echo "$resp"
+    exit 1
+  fi
+}
+
+echo "[setup] Generating access key for second test account..."
+resp=$(./node_modules/vaultclient/bin/vaultclient \
+        generate-account-access-key \
+        --name testaccount2 \
+        --accesskey "$TEST_ACCOUNT2_ACCESS_KEY" \
+        --secretkey "$TEST_ACCOUNT2_SECRET_KEY" \
+        --host 127.0.0.1 \
+        --port 8600 2>&1) || {
+  if echo "$resp" | grep -q "EntityAlreadyExists"; then
+    echo "[setup] Second test account access key already exists, skipping"
+  else
+    echo "[setup] Error generating access key for second test account:"
+    echo "$resp"
+    exit 1
+  fi
+}
+
+echo "[setup] Second test account ready (accessKey=$TEST_ACCOUNT2_ACCESS_KEY)"
+{{- end }}
 
 # === Create lifecycle service user ===
 BACKBEAT_CONFIG_FILE=/conf/backbeat/config.json
