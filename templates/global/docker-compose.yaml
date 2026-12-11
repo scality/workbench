@@ -38,6 +38,21 @@ services:
     profiles:
       - feature-scuba
 
+  metadata-records:
+    image: ${METADATA_RECORDS_IMAGE}
+    container_name: workbench-metadata-records
+    network_mode: host
+    healthcheck:
+      test: ["CMD-SHELL", "curl -o /dev/null http://127.0.0.1:29000/_/healthcheck"]
+      interval: 10s
+      retries: 10
+      start_period: 30s
+      timeout: 10s
+    volumes:
+      - ./config/metadata-records/config.json:/mnt/standalone_workdir/config.json:ro
+    profiles:
+      - feature-tenant-destinations
+
   s3-data:
     image: ${CLOUDSERVER_IMAGE}
     container_name: workbench-s3-data
@@ -143,8 +158,11 @@ services:
     container_name: workbench-setup-vault
     network_mode: host
     user: "${HOST_UID}:${HOST_GID}"
+    # The image keeps the script of its build, and up does not build it
+    # again. The mount runs the script that configure rendered last.
     volumes:
       - ./config/vault/management-creds.json:/conf/management-creds.json:ro
+      - ./config/vault/create-management-account.sh:/opt/create-management-account.sh:ro
       - ./config/backbeat:/conf/backbeat:rw
     depends_on:
       vault:

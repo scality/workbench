@@ -97,6 +97,7 @@ The configuration system uses a three-level hierarchy:
 - **backbeat**: Replication and lifecycle management
 - **scuba**: Utilization metrics reporting (requires `features.scuba.enabled: true`)
 - **metadata-scuba**: Separate metadata instance for Scuba
+- **metadata-records**: Separate metadata instance for the destination records of tenant notification destinations (requires `features.bucket_notifications.enabled: true` and `features.bucket_notifications.tenant_destinations: true`)
 - **utapi**: Usage metrics API (requires `features.utapi.enabled: true`)
 - **zookeeper**: Distributed coordination and leader election
 - **kafka**: Message queue for notifications/replication
@@ -107,6 +108,7 @@ The configuration system uses a three-level hierarchy:
 - `base`: Core S3 functionality (always active)
 - `feature-scuba`: Scuba utilization metrics
 - `feature-notifications`: Bucket notifications via Backbeat
+- `feature-tenant-destinations`: Metadata instance for the destination records (only with `feature-notifications`)
 - `feature-utapi`: Usage metrics collection
 - `feature-migration`: Metadata migration support
 
