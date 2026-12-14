@@ -75,6 +75,10 @@ func getComposeProfiles(cfg EnvironmentConfig) []string {
 
 	if cfg.Features.BucketNotifications.Enabled {
 		profiles = append(profiles, "feature-notifications")
+
+		if cfg.Features.BucketNotifications.TenantDestinations {
+			profiles = append(profiles, "feature-tenant-destinations")
+		}
 	}
 
 	if cfg.Features.Utapi.Enabled {

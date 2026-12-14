@@ -44,22 +44,23 @@ func RuntimeConfigFromFlags(envDir, envName string) RuntimeConfig {
 }
 
 type EnvironmentConfig struct {
-	Global         GlobalConfig         `yaml:"global"`
-	Features       FeatureConfig        `yaml:"features"`
-	Cloudserver    CloudserverConfig    `yaml:"cloudserver"`
-	S3Metadata     MetadataConfig       `yaml:"s3_metadata"`
-	Backbeat       BackbeatConfig       `yaml:"backbeat"`
-	Vault          VaultConfig          `yaml:"vault"`
-	Scuba          ScubaConfig          `yaml:"scuba"`
-	ScubaMetadata  MetadataConfig       `yaml:"scuba_metadata"`
-	Kafka          KafkaConfig          `yaml:"kafka"`
-	Zookeeper      ZookeeperConfig      `yaml:"zookeeper"`
-	Redis          RedisConfig          `yaml:"redis"`
-	Utapi          UtapiConfig          `yaml:"utapi"`
-	MigrationTools MigrationToolsConfig `yaml:"migration_tools"`
-	Clickhouse     ClickhouseConfig     `yaml:"clickhouse"`
-	Fluentbit      FluentbitConfig      `yaml:"fluentbit"`
-	Nginx          NginxConfig          `yaml:"nginx"`
+	Global          GlobalConfig         `yaml:"global"`
+	Features        FeatureConfig        `yaml:"features"`
+	Cloudserver     CloudserverConfig    `yaml:"cloudserver"`
+	S3Metadata      MetadataConfig       `yaml:"s3_metadata"`
+	Backbeat        BackbeatConfig       `yaml:"backbeat"`
+	Vault           VaultConfig          `yaml:"vault"`
+	Scuba           ScubaConfig          `yaml:"scuba"`
+	ScubaMetadata   MetadataConfig       `yaml:"scuba_metadata"`
+	RecordsMetadata MetadataConfig       `yaml:"records_metadata"`
+	Kafka           KafkaConfig          `yaml:"kafka"`
+	Zookeeper       ZookeeperConfig      `yaml:"zookeeper"`
+	Redis           RedisConfig          `yaml:"redis"`
+	Utapi           UtapiConfig          `yaml:"utapi"`
+	MigrationTools  MigrationToolsConfig `yaml:"migration_tools"`
+	Clickhouse      ClickhouseConfig     `yaml:"clickhouse"`
+	Fluentbit       FluentbitConfig      `yaml:"fluentbit"`
+	Nginx           NginxConfig          `yaml:"nginx"`
 
 	HostUID int `yaml:"-"`
 	HostGID int `yaml:"-"`
@@ -97,6 +98,10 @@ type BucketNotificationsFeatureConfig struct {
 		Username string `yaml:"username"`
 		Password string `yaml:"password"`
 	} `yaml:"destinationAuth"`
+	// TenantDestinations enables the CloudServer destination API, where
+	// each account manages its own notification destinations. The
+	// destination records live in their own metadata cluster.
+	TenantDestinations bool `yaml:"tenant_destinations"`
 }
 
 type CrossRegionReplicationFeatureConfig struct {
@@ -347,6 +352,15 @@ func DefaultEnvironmentConfig() EnvironmentConfig {
 			},
 			RaftSessions: 1,
 		},
+		RecordsMetadata: MetadataConfig{
+			VFormat: Formatv0,
+			BasePorts: MdPortConfig{
+				Bucketd:   29000,
+				Repd:      24200,
+				RepdAdmin: 24250,
+			},
+			RaftSessions: 1,
+		},
 		Utapi:          UtapiConfig{},
 		MigrationTools: MigrationToolsConfig{},
 		Clickhouse:     ClickhouseConfig{},
@@ -411,6 +425,16 @@ func LoadEnvironmentConfig(path string) (EnvironmentConfig, error) {
 
 	if cfg.ScubaMetadata.LogLevel == "" {
 		cfg.ScubaMetadata.LogLevel = cfg.Global.LogLevel
+	}
+
+	// An environment created before the records metadata cluster existed
+	// has no records_metadata block: use the S3 metadata image.
+	if cfg.RecordsMetadata.Image == "" {
+		cfg.RecordsMetadata.Image = cfg.S3Metadata.Image
+	}
+
+	if cfg.RecordsMetadata.LogLevel == "" {
+		cfg.RecordsMetadata.LogLevel = cfg.Global.LogLevel
 	}
 
 	if cfg.Kafka.LogLevel == "" {

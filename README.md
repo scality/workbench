@@ -108,6 +108,46 @@ redis:
   image: redis:7
 ```
 
+#### Tenant destinations (BNaaS)
+
+With tenant destinations, each account manages its own notification destinations through the CloudServer destination API.
+
+- Enable it in `values.yaml`. It is off by default. It does nothing unless `bucket_notifications.enabled` is true:
+
+  ```yaml
+  features:
+    bucket_notifications:
+      enabled: true
+      tenant_destinations: true
+  ```
+
+- The destination records live in their own metadata cluster, `metadata-records`, on bucketd port 29000. Its repd ports start at 24200 and its repd admin ports at 24250, one port for each of its 5 raft members. Its image comes from `records_metadata.image`, or from `s3_metadata.image` when that key is not set.
+- Vault gets a second account, so that you can check that one account cannot read the destinations of another:
+
+  | Account | ID | Access key | Secret key |
+  | --- | --- | --- | --- |
+  | `testaccount` | `123456789012` | `WBTKACCESSI9O3YKIRQ0` | `ICxmNTBbOqijy4rMq/MOP1EPlTMqfsEBLjROcAbN` |
+  | `testaccount2` | `123456789013` | `WBTK2ACCESSP4X7NQZ81` | `cXFcmUt3UWx3TWM33Ro3w8329+e/qt2ccrqu/3nT` |
+
+- Name the destination broker `tenant-kafka:9094`. `tenant-kafka` is only a placeholder name. It resolves to no container. The destination API refuses `localhost` and loopback addresses. The API does not resolve names. The delivery side must refuse a name that resolves to a loopback address. Thus, do not map `tenant-kafka` to 127.0.0.1. The backbeat notification populator and processor of the stack deliver to the global destination only, not to tenant destinations.
+- An environment created before this version keeps its old `docker-compose.yaml`. That file has no `metadata-records` service, and its `setup-vault` service has no `create-management-account.sh` volume. Delete that file. The next `workbench up` writes the current one.
+- A custom compose file needs the `metadata-records` service and the `create-management-account.sh` volume of `setup-vault`. Copy them from the current template. The volume makes `setup-vault` run the script that `configure` rendered last. Without `--overwrite`, `--with-docker-compose` copies the custom file into the environment only when the environment has no `docker-compose.yaml`. `--overwrite` also replaces `values.yaml`. Thus, delete the `docker-compose.yaml` of the environment before the next `workbench up --with-docker-compose <file>`.
+- Create a destination:
+
+  ```shell
+  cat > body.xml <<'XML'
+  <NotificationDestination>
+    <Type>kafka</Type>
+    <Connection><Brokers><Broker>tenant-kafka:9094</Broker></Brokers><Topic>notifications</Topic></Connection>
+    <Auth><Type>none</Type></Auth>
+  </NotificationDestination>
+  XML
+  curl --aws-sigv4 "aws:amz:us-east-1:s3" \
+    --user WBTKACCESSI9O3YKIRQ0:ICxmNTBbOqijy4rMq/MOP1EPlTMqfsEBLjROcAbN \
+    -X PUT "http://localhost:8000/?notification-destination&name=orders" \
+    --data-binary @body.xml
+  ```
+
 ### Starting a workbench
 
 To start a workbench use `workbench up`.
