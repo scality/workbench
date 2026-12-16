@@ -19,6 +19,7 @@ features:
 
   utapi:
     enabled: false
+    v2: false
 
   migration:
     enabled: false
@@ -67,6 +68,7 @@ redis:
 
 utapi:
   image: ghcr.io/scality/utapi:7.70.9
+  warp10_image: ghcr.io/scality/utapi/warp10:7.10.11
 
 migration_tools:
   image: ghcr.io/scality/metadata-migration:1.5.0-svc-base

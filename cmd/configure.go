@@ -214,7 +214,12 @@ func generateKafkaConfig(cfg EnvironmentConfig, path string) error {
 }
 
 func generateUtapiConfig(cfg EnvironmentConfig, path string) error {
-	return renderTemplateToFile(getTemplates(), "templates/utapi/config.json", cfg, filepath.Join(path, "utapi", "config.json"))
+	templates := []string{
+		"config.json",
+		"config-v2.json",
+	}
+
+	return renderTemplates(cfg, "templates/utapi", filepath.Join(path, "utapi"), templates)
 }
 
 func generateMigrationToolsConfig(cfg EnvironmentConfig, path string) error {

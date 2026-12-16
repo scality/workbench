@@ -73,7 +73,7 @@ The configuration system uses a three-level hierarchy:
 
 2. **Environment Config** (`cmd/config.go:EnvironmentConfig`): Per-environment settings loaded from `values.yaml`
    - Global settings (log level)
-   - Feature flags (scuba, bucket notifications, utapi, migration)
+   - Feature flags (scuba, bucket notifications, utapi (v1 or v2), migration)
    - Component-specific settings (images, ports, log levels)
 
 3. **Component Templates** (`templates/`): Go text templates rendered into configuration files
@@ -98,7 +98,8 @@ The configuration system uses a three-level hierarchy:
 - **scuba**: Utilization metrics reporting (requires `features.scuba.enabled: true`)
 - **metadata-scuba**: Separate metadata instance for Scuba
 - **metadata-records**: Separate metadata instance for the destination records of tenant notification destinations (requires `features.bucket_notifications.enabled: true` and `features.bucket_notifications.tenant_destinations: true`)
-- **utapi**: Usage metrics API (requires `features.utapi.enabled: true`)
+- **utapi**: Usage metrics API v1 (requires `features.utapi.enabled: true`)
+- **utapi-v2-\***, **warp10**: UTAPI v2 server, its tasks, and the Warp 10 that keeps the metrics (requires `features.utapi.enabled: true` and `features.utapi.v2: true`)
 - **zookeeper**: Distributed coordination and leader election
 - **kafka**: Message queue for notifications/replication
 - **redis**: Caching layer
@@ -109,7 +110,8 @@ The configuration system uses a three-level hierarchy:
 - `feature-scuba`: Scuba utilization metrics
 - `feature-notifications`: Bucket notifications via Backbeat
 - `feature-tenant-destinations`: Metadata instance for the destination records (only with `feature-notifications`)
-- `feature-utapi`: Usage metrics collection
+- `feature-utapi`: Usage metrics collection (UTAPI v1)
+- `feature-utapi-v2`: UTAPI v2 and Warp 10 (instead of `feature-utapi`)
 - `feature-migration`: Metadata migration support
 
 ### Key Files

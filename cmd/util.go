@@ -82,7 +82,11 @@ func getComposeProfiles(cfg EnvironmentConfig) []string {
 	}
 
 	if cfg.Features.Utapi.Enabled {
-		profiles = append(profiles, "feature-utapi")
+		if cfg.Features.Utapi.V2 {
+			profiles = append(profiles, "feature-utapi-v2")
+		} else {
+			profiles = append(profiles, "feature-utapi")
+		}
 	}
 
 	if cfg.Features.Migration.Enabled {

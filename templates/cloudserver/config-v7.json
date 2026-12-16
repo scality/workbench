@@ -105,6 +105,12 @@
     },
     {{ end }}
     {{ if .Features.Utapi.Enabled }}
+    {{- if .Features.Utapi.V2 }}
+    "utapi": {
+        "host": "localhost",
+        "port": 8100
+    },
+    {{- else }}
     "utapi": {
         "host": "localhost",
         "port": 8100,
@@ -114,6 +120,7 @@
             "port": 6379
         }
     },
+    {{- end }}
     {{- end }}
     {{- if .Features.RateLimiting.Enabled }}
     "rateLimiting": {

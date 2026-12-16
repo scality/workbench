@@ -1,4 +1,24 @@
 
+# Shared settings of the UTAPI v2 server and its tasks (features.utapi.v2).
+x-utapi-v2: &utapi-v2
+  image: ${UTAPI_IMAGE}
+  network_mode: host
+  restart: on-failure
+  environment:
+    ENABLE_UTAPI_V2: 'true'
+    UTAPI_CONFIG_FILE: /conf/config.json
+  volumes:
+    - ./config/utapi/config-v2.json:/conf/config.json:ro
+  depends_on:
+    metadata-s3:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+    warp10:
+      condition: service_healthy
+  profiles:
+    - feature-utapi-v2
+
 services:
   # setup:
   #   build:
@@ -78,6 +98,7 @@ services:
       MPU_TESTING: 'yes'
       ENABLE_NULL_VERSION_COMPAT_MODE: ${CLOUDSERVER_ENABLE_NULL_VERSION_COMPAT_MODE}
       REMOTE_MANAGEMENT_DISABLE: true
+      ENABLE_UTAPI_V2: ${CLOUDSERVER_ENABLE_UTAPI_V2}
     volumes:
       - ./config/cloudserver/config.json:/conf/config.json:ro
       - ./config/cloudserver/locationConfig.json:/conf/locationConfig.json:ro
@@ -251,6 +272,7 @@ services:
       - feature-crr
       - feature-notifications
       - feature-utapi
+      - feature-utapi-v2
       - feature-migration
       - feature-lifecycle
       - feature-rate-limiting
@@ -355,6 +377,71 @@ services:
     environment:
       UTAPI_CONFIG_FILE: /conf/config.json
 
+  # The published UTAPI Warp 10 image holds the UTAPI macros. The UTAPI macros
+  # exceed the default WarpScript limits. These are the limits of
+  # docker-compose.yaml in the UTAPI repository.
+  warp10:
+    image: ${UTAPI_WARP10_IMAGE}
+    container_name: workbench-warp10
+    network_mode: host
+    restart: on-failure
+    environment:
+      WARP10_HEAP: 512m
+      WARP10_HEAP_MAX: 1g
+      warpscript.maxops: '1000000000'
+      warpscript.maxops.hard: '1000000000'
+      warpscript.maxfetch: '1000000000'
+      warpscript.maxfetch.hard: '1000000000'
+      warpscript.maxrecursion: '1000'
+    volumes:
+      - warp10-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf -o /dev/null http://127.0.0.1:4802/api/v0/check"]
+      interval: 10s
+      retries: 10
+      start_period: 30s
+      timeout: 10s
+    profiles:
+      - feature-utapi-v2
+
+  utapi-v2-server:
+    <<: *utapi-v2
+    container_name: workbench-utapi-v2-server
+    command: node bin/server.js
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf -o /dev/null http://127.0.0.1:8100/_/healthcheck"]
+      interval: 10s
+      retries: 10
+      start_period: 10s
+      timeout: 10s
+
+  utapi-v2-ingest:
+    <<: *utapi-v2
+    container_name: workbench-utapi-v2-ingest
+    command: node bin/ingestShards.js
+
+  utapi-v2-checkpoint:
+    <<: *utapi-v2
+    container_name: workbench-utapi-v2-checkpoint
+    command: node bin/createCheckpoint.js
+
+  utapi-v2-snapshot:
+    <<: *utapi-v2
+    container_name: workbench-utapi-v2-snapshot
+    command: node bin/createSnapshot.js
+
+  utapi-v2-repair:
+    <<: *utapi-v2
+    container_name: workbench-utapi-v2-repair
+    command: node bin/repair.js
+
+  # The reindex runs on its weekly schedule. To run it now:
+  #   docker exec workbench-utapi-v2-reindex node bin/reindex.js --now
+  utapi-v2-reindex:
+    <<: *utapi-v2
+    container_name: workbench-utapi-v2-reindex
+    command: node bin/reindex.js
+
   migration-tools:
     image: ${MIGRATION_TOOLS_IMAGE}
     container_name: workbench-migration-tools
@@ -444,6 +531,7 @@ services:
       - feature-access-logging
 
 volumes:
+  warp10-data:
   zookeeper-data:
   kafka-data:
   kafka-destination-data:
