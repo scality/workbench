@@ -110,6 +110,7 @@ type CrossRegionReplicationFeatureConfig struct {
 
 type UtapiFeatureConfig struct {
 	Enabled bool `yaml:"enabled"`
+	V2      bool `yaml:"v2"`
 }
 
 type MigrationFeatureConfig struct {
@@ -133,8 +134,9 @@ type VaultConfig struct {
 }
 
 type UtapiConfig struct {
-	Image    string `yaml:"image"`
-	LogLevel string `yaml:"log_level"`
+	Image       string `yaml:"image"`
+	Warp10Image string `yaml:"warp10_image"`
+	LogLevel    string `yaml:"log_level"`
 }
 
 type MigrationToolsConfig struct {
